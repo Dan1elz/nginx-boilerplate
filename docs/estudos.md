@@ -10,7 +10,7 @@ Organizado por assunto, do conceito à operação. Em cada bloco: leia primeiro 
 | 2 | Redes do Docker | `proxy-net`, aliases |
 | 3 | nginx: estrutura, `server`, `location`, `proxy_pass` | `nginx/`, `sites/` |
 | 4 | Let's Encrypt, ACME e certbot | `scripts/cert-issue.sh`, serviço `certbot` |
-| 5 | Cloudflare: modos SSL e erros 5xx | *Full (strict)*, diagnóstico |
+| 5 | Cloudflare: modos SSL e erros 5xx (só `PROVIDER=cloudflare`) | *Full (strict)*, diagnóstico |
 | 6 | Como as aplicações se comportam atrás de um proxy | "Plugar um projeto" |
 | 7 | Segurança e endurecimento | `snippets/site.conf`, `tls.conf`, `hsts.conf` |
 | 8 | Alternativas (nginx-proxy, Traefik, Caddy) | quando quiser descoberta automática |
@@ -72,6 +72,9 @@ Pontos de atenção a procurar na documentação (são as pegadinhas deste proje
 | **Essencial** — [Guia do usuário do certbot](https://eff-certbot.readthedocs.io/en/stable/using.html) | `certonly`, `renew`, `certificates`, `delete`, hooks |
 | [Certbot via Docker](https://eff-certbot.readthedocs.io/en/stable/install.html#running-with-docker) | O modo que vamos usar |
 | [Plugin `dns-cloudflare`](https://certbot-dns-cloudflare.readthedocs.io/en/stable/) | Formato do `cloudflare.ini`, permissões do token |
+| [Plugin `webroot`](https://eff-certbot.readthedocs.io/en/stable/using.html#webroot) | Como o `PROVIDER=hostinger` responde o HTTP-01 |
+| [TLS-ALPN-01 (RFC 8737)](https://datatracker.ietf.org/doc/html/rfc8737) | O desafio pela 443 que o `--alpn` usa |
+| [lego](https://go-acme.github.io/lego/) | Cliente ACME usado no `--alpn` |
 | [Ambiente de staging](https://letsencrypt.org/docs/staging-environment/) | Testar sem estourar limites |
 | [Limites de uso (rate limits)](https://letsencrypt.org/docs/rate-limits/) | O que bloqueia a emissão se você errar muitas vezes |
 | [RFC 8555 — ACME](https://datatracker.ietf.org/doc/html/rfc8555) | O protocolo em si (opcional, para quem quer ir fundo) |
@@ -126,4 +129,4 @@ Pontos de atenção a procurar na documentação (são as pegadinhas deste proje
 
 ## Para fechar: vocabulário para saber explicar
 
-Se você consegue explicar cada item abaixo com suas palavras, entendeu o projeto: terminar TLS, `Host` header, `default_server`, desafio DNS-01, wildcard de um nível, modo Full (strict), alias de rede, `resolver` do Docker, URL assinada e por que o proxy não pode mudar o caminho dela.
+Se você consegue explicar cada item abaixo com suas palavras, entendeu o projeto: terminar TLS, `Host` header, `default_server`, desafio DNS-01 e HTTP-01, wildcard de um nível, modo Full (strict), alias de rede, `resolver` do Docker, URL assinada e por que o proxy não pode mudar o caminho dela.

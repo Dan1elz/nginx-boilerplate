@@ -1,6 +1,6 @@
 #!/bin/sh
-# Testa cada site de nginx/sites/ por dentro do container (sem passar pela Cloudflare):
-# conexão TLS no próprio nginx com o hostname certo, como a Cloudflare faria.
+# Testa cada site de nginx/sites/ por dentro do container (sem passar pelo DNS nem por CDN):
+# conexão TLS no próprio nginx com o hostname certo.
 #
 #   scripts/test-sites.sh            todos
 #   scripts/test-sites.sh projeto    só os que contêm "projeto" no nome

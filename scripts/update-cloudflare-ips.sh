@@ -6,6 +6,8 @@
 # A lista muda poucas vezes por ano: https://www.cloudflare.com/ips/
 . "$(dirname "$0")/lib.sh"
 
+[ "$PROVIDER" = cloudflare ] || die "PROVIDER=$PROVIDER: a lista de IPs só é usada com a Cloudflare"
+
 reload=1
 [ "${1:-}" = "--no-reload" ] && reload=0
 
