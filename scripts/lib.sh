@@ -12,10 +12,24 @@ if [ -f .env ]; then
     set +a
 fi
 CERT_NAME="${CERT_NAME:-example.com}"
+PROVIDER="${PROVIDER:-cloudflare}"
 
 info() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31mERRO:\033[0m %s\n' "$*" >&2; exit 1; }
+
+case "$PROVIDER" in
+    cloudflare|hostinger) ;;
+    *) die "PROVIDER=$PROVIDER no .env: use cloudflare ou hostinger" ;;
+esac
+
+# Hostnames publicados: o server_name de cada arquivo em nginx/sites/
+site_hosts() {
+    for f in nginx/sites/*.conf; do
+        [ -f "$f" ] || continue
+        sed -n 's/^[[:space:]]*server_name[[:space:]]\{1,\}\([^;[:space:]]*\).*/\1/p' "$f" | head -1
+    done
+}
 
 nginx_running() {
     [ -n "$(docker compose ps --status running -q nginx 2>/dev/null)" ]

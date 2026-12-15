@@ -7,8 +7,9 @@ interval="${CERT_WATCH_INTERVAL:-300}"
 name="${CERT_NAME:-example.com}"
 
 fingerprint() {
-    # cat segue o link de live/ para archive/; arquivo ausente vira hash de vazio
-    cat "/etc/letsencrypt/live/$name/fullchain.pem" 2>/dev/null | sha256sum | cut -d' ' -f1
+    # cat segue o link de live/ para archive/; arquivo ausente vira hash de vazio.
+    # Observa o do certbot e o do lego (scripts/cert-issue.sh --alpn)
+    cat "/etc/letsencrypt/live/$name/fullchain.pem" /etc/lego/certificates/*.crt 2>/dev/null | sha256sum | cut -d' ' -f1
 }
 
 last="$(fingerprint)"

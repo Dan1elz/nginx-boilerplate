@@ -25,6 +25,13 @@ services:
       - ./nginx/snippets:/etc/nginx/snippets:ro
       - ./nginx/sites:/etc/nginx/sites:ro
       - ./nginx/errors:/usr/share/nginx/errors:ro
+      # Só a pasta do provedor escolhido. Nome errado no PROVIDER: o nginx não sobe
+      # (falta o provider/http.conf); os scripts avisam antes, em scripts/lib.sh
+      - ./nginx/providers/${PROVIDER:-cloudflare}:/etc/nginx/provider:ro
+      # Desafio HTTP-01: o certbot escreve, o nginx só lê
+      - ./data/acme:/var/www/acme:ro
+      # Certificado emitido por scripts/cert-issue.sh --alpn (lego)
+      - ./data/lego:/etc/lego:ro
       # Pasta inteira (live/ tem links para archive/)
       - ./data/letsencrypt:/etc/letsencrypt:ro
     tmpfs:
@@ -32,6 +39,17 @@ services:
       - /etc/nginx/generated
     networks:
       - proxy-net
+    # Endurecimento: sem privilégios extras. O master precisa de CHOWN/SETUID/SETGID para
+    # trocar para o usuário nginx e de NET_BIND_SERVICE para as portas 80/443
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - NET_BIND_SERVICE
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
       interval: 15s
@@ -44,8 +62,10 @@ services:
         max-size: "10m"
         max-file: "5"
 
-  # Renova o certificado (DNS-01 na Cloudflare). Só renova o que vence em menos de 30 dias,
-  # então rodar a cada 12h é barato. O nginx percebe o arquivo novo sozinho e recarrega.
+  # Renova o certificado. Só renova o que vence em menos de 30 dias, então rodar a cada
+  # 12h é barato. O nginx percebe o arquivo novo sozinho e recarrega.
+  # A imagem com o plugin da Cloudflare também faz o HTTP-01 (webroot, embutido no certbot),
+  # então serve aos dois provedores.
   certbot:
     image: certbot/dns-cloudflare:${CERTBOT_VERSION:-v5.8.0}
     restart: unless-stopped
@@ -54,15 +74,10 @@ services:
       while :; do certbot renew --quiet --no-random-sleep-on-renew; sleep 12h & wait $${!}; done'
     volumes:
       - ./data/letsencrypt:/etc/letsencrypt
-      # Mesmo caminho usado na emissão: o renew lê de data/letsencrypt/renewal/<nome>.conf.
-      # create_host_path: false faz o compose falhar se o arquivo não existir,
-      # em vez de criar uma PASTA com esse nome (o padrão do Docker)
-      - type: bind
-        source: ./secrets/cloudflare.ini
-        target: /secrets/cloudflare.ini
-        read_only: true
-        bind:
-          create_host_path: false
+      - ./data/acme:/var/www/acme
+      # Credenciais do DNS (só cloudflare.ini hoje; vazia com PROVIDER=hostinger).
+      # Mesmo caminho usado na emissão: o renew lê de data/letsencrypt/renewal/<nome>.conf
+      - ./secrets:/secrets:ro
     logging:
       driver: json-file
       options:

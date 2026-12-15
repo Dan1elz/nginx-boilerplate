@@ -16,10 +16,12 @@ host="$1"
 upstream="$2"
 kind="${3:-web}"
 
-case "$host" in
-    *.*.*.*) die "$host tem dois níveis abaixo do domínio: o wildcard *.$CERT_NAME não cobre. Use <projeto>-<servico>.$CERT_NAME" ;;
+# O limite de um nível é do wildcard: com hostinger cada hostname entra no certificado
+if [ "$PROVIDER" = hostinger ]; then depth_ok=1; else depth_ok=0; fi
+case "$depth_ok:$host" in
+    0:*.*.*.*) die "$host tem dois níveis abaixo do domínio: o wildcard *.$CERT_NAME não cobre. Use <projeto>-<servico>.$CERT_NAME" ;;
     *."$CERT_NAME") ;;
-    *) warn "$host não termina em .$CERT_NAME: o certificado atual não vale para ele" ;;
+    *) [ "$PROVIDER" = hostinger ] || warn "$host não termina em .$CERT_NAME: o certificado atual não vale para ele" ;;
 esac
 case "$upstream" in
     *:[0-9]*) ;;
@@ -88,13 +90,21 @@ $location
 EOF
 
 info "criado $file"
+if [ "$PROVIDER" = cloudflare ]; then
+    dns="registro A $host → IP da VM, com proxy (nuvem laranja)"
+    cert_step=""
+else
+    dns="registro A $host → IP da VM"
+    cert_step="
+  6. Certificado com o hostname novo: scripts/cert-issue.sh"
+fi
 cat <<EOF
 
 Falta:
-  1. DNS: registro A $host → IP da VM, com proxy (nuvem laranja)
+  1. DNS: $dns
   2. No compose do projeto, no serviço público: sem "ports", rede proxy-net (external)
      e alias ${upstream%%:*}
   3. scripts/reload.sh && scripts/test-sites.sh
   4. URLs do projeto (CORS, URL pública, VITE_API_URL...) com https://$host
-  5. Tabela de convenções em docs/README.md#convenções
+  5. Tabela de convenções em docs/README.md#convenções$cert_step
 EOF
